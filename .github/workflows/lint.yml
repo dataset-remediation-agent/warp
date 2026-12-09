@@ -1,0 +1,23 @@
+name: Lint
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    container: rust:1.91
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: rustfmt
+        shell: bash
+        run: |
+          rustup component add rustfmt
+          cargo fmt --all -- --check
