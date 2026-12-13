@@ -24,15 +24,18 @@ async fn main() {
             }))
         });
 
-    let div_with_body =
-        math.and(warp::post())
-            .and(warp::body::json())
-            .map(|num: u16, body: DenomRequest| {
-                warp::reply::json(&Math {
-                    op: format!("{} / {}", num, body.denom),
-                    output: num / body.denom.get(),
-                })
-            });
+    let div_with_body = math
+        .and(warp::post())
+        .and(warp::body::json())
+        .and_then(|num: u16, body: DenomRequest| async move {
+            let output = num
+                .checked_div(body.denom.get())
+                .ok_or_else(|| reject::custom(DivideByZero))?;
+            Ok::<_, Rejection>(warp::reply::json(&Math {
+                op: format!("{} / {}", num, body.denom),
+                output,
+            }))
+        });
 
     let routes = div_with_header.or(div_with_body).recover(handle_rejection);
 
