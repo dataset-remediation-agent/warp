@@ -16,11 +16,14 @@ async fn main() {
     let div_with_header = math
         .and(warp::get())
         .and(div_by())
-        .map(|num: u16, denom: NonZeroU16| {
-            warp::reply::json(&Math {
+        .and_then(|num: u16, denom: NonZeroU16| async move {
+            let output = num
+                .checked_div(denom.get())
+                .ok_or_else(|| reject::custom(DivideByZero))?;
+            Ok::<_, Rejection>(warp::reply::json(&Math {
                 op: format!("{} / {}", num, denom),
-                output: num / denom.get(),
-            })
+                output,
+            }))
         });
 
     let div_with_body =
